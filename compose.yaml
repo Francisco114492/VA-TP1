@@ -1,6 +1,6 @@
 x-ros: &ros
-  build:
-    image: va/grupo1-velodyne:latest
+  image: va/grupo1-velodyne:latest
+  build: .
   network_mode: host
   ipc: host
   stop_signal: SIGINT
@@ -18,14 +18,17 @@ services:
     command: >
       ros2 run velodyne_driver velodyne_driver_node --ros-args
       -p frame_id:=velodyne
-      -p device_ip:=192.168.1.201
+      -p device_ip:=192.168.0.203
       -p port:=2368
+      -p model:=VLP16
       
   # 2. Nó de Conversão (Converte pacotes para /velodyne_points)
   pointcloud:
     <<: *ros
     command: >
-      ros2 run velodyne_pointcloud velodyne_transform_node
+      ros2 run velodyne_pointcloud velodyne_transform_node --ros-args
+      -p model:=VLP16
+      -p calibration:=/opt/ros/jazzy/share/velodyne_pointcloud/params/VLP16db.yaml
 
   # 3. Gravador de MCAP (Só arranca quando chamado com --profile gravar)
   gravador:
