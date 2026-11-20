@@ -21,7 +21,7 @@ services:
       -p device_ip:=192.168.0.203
       -p port:=2368
       -p model:=VLP16
-      
+
   # 2. Nó de Conversão (Converte pacotes para /velodyne_points)
   pointcloud:
     <<: *ros
@@ -38,3 +38,19 @@ services:
       bash -c 'exec ros2 bag record -s mcap
       -o /data/g01_velodyne_$$(date +%Y%m%d_%H%M%S)_teste
       /velodyne_packets /tf /tf_static'
+
+  rviz:
+    <<: *ros
+    profiles: [rviz]
+    devices:
+      - /dev/dri:/dev/dri
+    environment:
+      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-42}
+      RMW_IMPLEMENTATION: rmw_fastrtps_cpp
+      DISPLAY: ${DISPLAY:-:0}
+      QT_X11_NO_MITSHM: 1
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      - ./data:/data
+      - ./config:/config
+    command: rviz2 -d /config/default.rviz
