@@ -1,0 +1,37 @@
+x-ros: &ros
+  build:
+    image: va/grupo1-velodyne:latest
+  network_mode: host
+  ipc: host
+  stop_signal: SIGINT
+  environment:
+    ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-42}
+    RMW_IMPLEMENTATION: rmw_fastrtps_cpp
+  volumes:
+    - ./data:/data
+
+services:
+  # 1. Nó de Aquisição (Lê UDP e publica /velodyne_packets)
+  #----------- SUBSTITUIR PELO IP DO VELODYNE -----------#
+  driver:
+    <<: *ros
+    command: >
+      ros2 run velodyne_driver velodyne_driver_node --ros-args
+      -p frame_id:=velodyne
+      -p device_ip:=192.168.1.201
+      -p port:=2368
+      
+  # 2. Nó de Conversão (Converte pacotes para /velodyne_points)
+  pointcloud:
+    <<: *ros
+    command: >
+      ros2 run velodyne_pointcloud velodyne_transform_node
+
+  # 3. Gravador de MCAP (Só arranca quando chamado com --profile gravar)
+  gravador:
+    <<: *ros
+    profiles: [gravar]
+    command: >
+      bash -c 'exec ros2 bag record -s mcap
+      -o /data/g01_velodyne_$$(date +%Y%m%d_%H%M%S)_teste
+      /velodyne_packets /tf /tf_static'
