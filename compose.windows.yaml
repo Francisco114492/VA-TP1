@@ -50,4 +50,4 @@ services:
       - /tmp/.X11-unix:/tmp/.X11-unix:rw
       - ./data:/data
       - ./config:/config
-    command: rviz2 -d /config/default.rviz
+    command: rviz2 -d /config/v1.rviz

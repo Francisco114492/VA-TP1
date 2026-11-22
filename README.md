@@ -155,3 +155,21 @@ Para parar e remover os contentores ativos:
 ```bash
 docker compose down
 ```
+
+
+src/va_g01/
+├── config/
+│   └── params.yaml              # Parâmetros (frames_por_volta, limites x/y/z, etc.)
+├── va_g01/
+│   ├── __init__.py
+│   ├── fake_scan.py             # (do modelo — manter para o --profile sim funcionar)
+│   ├── scan_to_grid.py          # (do modelo — manter para o --profile sim funcionar)
+│   ├── velodyne_node.py         # Nó ROS 2 principal (subscreve, buffer 2-a-2, publica)
+│   └── percecao/                # Pasta só com Python/NumPy puro (sem código ROS)
+│       ├── __init__.py
+│       ├── preproc.py           # Recorte espacial (ROI) e remoção de solo
+│       └── obstaculos.py        # Clustering / contornos (para adicionar a seguir)
+├── test/
+│   └── test_percecao.py         # Testes unitários às funções de percecao/
+├── package.xml
+└── setup.py                     # Registo do executável velodyne_node
