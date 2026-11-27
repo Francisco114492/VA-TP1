@@ -1,20 +1,20 @@
 x-ros: &ros
-  image: va/grupo1-velodyne:latest
   build: .
+  image: va/${GRUPO:-g01}:latest
   network_mode: host
   ipc: host
   stop_signal: SIGINT
   environment:
-    ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-42}
-    RMW_IMPLEMENTATION: rmw_fastrtps_cpp
+    - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-42}
+    - RMW_IMPLEMENTATION=rmw_fastrtps_cpp
   volumes:
     - ./data:/data
 
 services:
-  # 1. Nó de Aquisição (Lê UDP e publica /velodyne_packets)
-  #----------- SUBSTITUIR PELO IP DO VELODYNE -----------#
+  # ----------------------------------------------------------------- sensor real (Velodyne)
   driver:
     <<: *ros
+    profiles: [sensor]
     command: >
       ros2 run velodyne_driver velodyne_driver_node --ros-args
       -p frame_id:=velodyne
@@ -22,22 +22,57 @@ services:
       -p port:=2368
       -p model:=VLP16
 
-  # 2. Nó de Conversão (Converte pacotes para /velodyne_points)
   pointcloud:
     <<: *ros
+    profiles: [sensor, replay]
     command: >
       ros2 run velodyne_pointcloud velodyne_transform_node --ros-args
       -p model:=VLP16
       -p calibration:=/opt/ros/jazzy/share/velodyne_pointcloud/params/VLP16db.yaml
 
-  # 3. Gravador de MCAP (Só arranca quando chamado com --profile gravar)
+  # ----------------------------------------------------------------- fontes de dados (simulador / bag)
+  simulador:
+    <<: *ros
+    profiles: [sim]
+    command: >
+      ros2 run va_g01 fake_scan --ros-args
+      --params-file /ws/install/va_g01/share/va_g01/config/params.yaml
+
+  reproduzir:
+    <<: *ros
+    profiles: [replay]
+    command: >
+      ros2 bag play /data/g01_velodyne_20261117_161204_teste --loop
+      --topics ${TOPICOS:-/velodyne_packets /tf /tf_static}
+
+  # ----------------------------------------------------------------- processamento
+  percecao:
+    <<: *ros
+    command: >
+      ros2 run va_g01 velodyne_percecao --ros-args -r __ns:=/${GRUPO:-g01}
+      --params-file /ws/install/va_g01/share/va_g01/config/params.yaml
+
+  planeador:
+    <<: *ros
+    command: >
+      ros2 run va_planeamento local_astar --ros-args -r __ns:=/${GRUPO:-g01}
+      --params-file /ws/install/va_g01/share/va_g01/config/params.yaml
+
+  # ----------------------------------------------------------------- gravação e visualização
   gravador:
     <<: *ros
     profiles: [gravar]
     command: >
       bash -c 'exec ros2 bag record -s mcap
-      -o /data/g01_velodyne_$$(date +%Y%m%d_%H%M%S)_teste
-      /velodyne_packets /tf /tf_static'
+      -o /data/${GRUPO:-g01}_resultados_$$(date +%Y%m%d_%H%M%S)
+      /velodyne_packets /scan /tf /tf_static
+      /${GRUPO:-g01}/grelha_local /${GRUPO:-g01}/zona_proibida
+      /${GRUPO:-g01}/caminho_local /${GRUPO:-g01}/estado'
+
+  foxglove:
+    <<: *ros
+    profiles: [foxglove]
+    command: ros2 launch foxglove_bridge foxglove_bridge_launch.xml port:=8765
 
   rviz:
     <<: *ros
@@ -45,12 +80,12 @@ services:
     devices:
       - /dev/dri:/dev/dri
     environment:
-      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-42}
-      RMW_IMPLEMENTATION: rmw_fastrtps_cpp
-      DISPLAY: ${DISPLAY:-:0}
-      QT_X11_NO_MITSHM: 1
+      - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-42}
+      - RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+      - DISPLAY=${DISPLAY:-:0}
+      - QT_X11_NO_MITSHM=1
     volumes:
       - /tmp/.X11-unix:/tmp/.X11-unix:rw
       - ./data:/data
       - ./config:/config
-    command: rviz2 -d /config/default.rviz
+    command: rviz2 -d /config/${RVIZ_CFG:-v2.rviz}
