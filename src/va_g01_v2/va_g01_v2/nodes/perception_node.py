@@ -4,7 +4,7 @@ from rclpy.node import Node
 from sensor_msgs.msg import PointCloud2
 from visualization_msgs.msg import MarkerArray
 from sensor_msgs_py import point_cloud2
-from std_msgs.msg import Header
+from std_msgs.msg import Header, String
 
 from va_g01_v2.core.preprocessor import PointCloudPreprocessor
 from va_g01_v2.core.ground import GroundSegmenter
@@ -43,6 +43,10 @@ class PerceptionNode(Node):
             ('boundary_x_min', 2.0), ('boundary_x_max', 12.0),
             ('boundary_max_half_width', 5.5),
             ('boundary_coast_frames', 10),
+            ('boundary_default_width', 4.5),
+            ('boundary_min_width', 2.2),
+            ('boundary_max_width', 8.5),
+            ('boundary_block_x_max', 5.5),
         ])
 
         p = lambda name: self.get_parameter(name).value
@@ -85,6 +89,10 @@ class PerceptionNode(Node):
             x_max=p('boundary_x_max'),
             max_half_width=p('boundary_max_half_width'),
             max_coast_frames=int(p('boundary_coast_frames')),
+            default_road_width=p('boundary_default_width'),
+            min_road_width=p('boundary_min_width'),
+            max_road_width=p('boundary_max_width'),
+            block_x_max=p('boundary_block_x_max'),
         )
         self.obstacles = ObstacleDetector(
             eps=p('cluster_eps'),
@@ -98,6 +106,7 @@ class PerceptionNode(Node):
         self.pub_obs = self.create_publisher(PointCloud2, 'obstaculos', 10)
         self.pub_boxes = self.create_publisher(MarkerArray, 'caixas_obstaculos', 10)
         self.pub_full = self.create_publisher(PointCloud2, 'velodyne_completo', 10)
+        self.pub_state = self.create_publisher(String, 'estado', 10)
         self.pub_boundaries = self.create_publisher(MarkerArray, 'limites_estrada', 10)
 
         self.get_logger().info(
@@ -134,6 +143,7 @@ class PerceptionNode(Node):
         self.pub_road.publish(o3d_to_pc2(road_pcd, stamp, self.base_frame))
         self.pub_obs.publish(o3d_to_pc2(non_road_pcd, stamp, self.base_frame))
         self.pub_boxes.publish(boxes_to_marker_array(boxes, stamp, self.base_frame))
+        self.pub_state.publish(String(data=bounds.status_text))
         self.pub_boundaries.publish(boundaries_to_marker_array(bounds, stamp, self.base_frame))
 
 

@@ -26,11 +26,15 @@
     ground_num_iterations: 150
     ground_z_max_candidate: 0.25
 
-    # Limites da estrada (polinómio grau 2 + Kalman Filter)
+    # Limites da estrada (polinómio grau 2 + Kalman Filter + largura)
     boundary_x_min: 2.0
     boundary_x_max: 12.0
     boundary_max_half_width: 5.5
-    boundary_coast_frames: 10
+    boundary_coast_frames: 5
+    boundary_default_width: 4.5
+    boundary_min_width: 2.2
+    boundary_max_width: 8.5
+    boundary_block_x_max: 5.5
 
     # Clustering de obstáculos (Open3D DBSCAN)
     cluster_eps: 0.45
