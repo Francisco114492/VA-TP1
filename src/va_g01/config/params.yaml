@@ -39,3 +39,11 @@
     max_tilt_deg: 15.0
     cluster_cell_size: 0.3
     cluster_min_points: 10
+    tf_parent_frame: "base_link"
+    tf_child_frame: "velodyne"
+    tf_x: 1.52
+    tf_y: -0.36
+    tf_z: 1.425
+    tf_roll: 0.0
+    tf_pitch: 0.0
+    tf_yaw: 0.0

@@ -26,6 +26,15 @@ class VelodynePercecaoNode(Node):
         self.declare_parameter('cluster_cell_size', 0.3)
         self.declare_parameter('cluster_min_points', 10)
 
+        self.declare_parameter('tf_parent_frame', 'base_link')
+        self.declare_parameter('tf_child_frame', 'velodyne')
+        self.declare_parameter('tf_x', 1.52)
+        self.declare_parameter('tf_y', -0.36)
+        self.declare_parameter('tf_z', 1.425)
+        self.declare_parameter('tf_roll', 0.0)
+        self.declare_parameter('tf_pitch', 0.0)
+        self.declare_parameter('tf_yaw', 0.0)
+
         self.frames_por_volta = self.get_parameter('frames_por_volta').value
         self.z_min = self.get_parameter('z_min').value
         self.z_max = self.get_parameter('z_max').value
@@ -35,6 +44,9 @@ class VelodynePercecaoNode(Node):
         self.max_tilt_deg = self.get_parameter('max_tilt_deg').value
         self.cluster_cell_size = self.get_parameter('cluster_cell_size').value
         self.cluster_min_points = self.get_parameter('cluster_min_points').value
+
+        self._tf_broadcaster = StaticTransformBroadcaster(self)
+        self._publish_static_tf()
 
         self._buffer_pontos = []
 
