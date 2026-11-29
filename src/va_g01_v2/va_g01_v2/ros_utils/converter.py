@@ -3,6 +3,7 @@ from sensor_msgs.msg import PointCloud2
 from sensor_msgs_py import point_cloud2
 from std_msgs.msg import Header
 from visualization_msgs.msg import Marker, MarkerArray
+from geometry_msgs.msg import Point
 
 
 def pc2_to_numpy(msg: PointCloud2) -> np.ndarray:
@@ -46,5 +47,54 @@ def boxes_to_marker_array(boxes, stamp, frame_id: str) -> MarkerArray:
         m.color.b = 0.25
         m.color.a = 0.45
         arr.markers.append(m)
+
+    return arr
+
+def boundaries_to_marker_array(boundaries, stamp, frame_id: str) -> MarkerArray:
+    arr = MarkerArray()
+
+    clear = Marker()
+    clear.header.stamp = stamp
+    clear.header.frame_id = frame_id
+    clear.action = Marker.DELETEALL
+    arr.markers.append(clear)
+
+    def add_strip(pts, ns: str, marker_id: int, rgb, width: float = 0.08):
+        if len(pts) < 2:
+            return
+        m = Marker()
+        m.header.stamp = stamp
+        m.header.frame_id = frame_id
+        m.ns = ns
+        m.id = marker_id
+        m.type = Marker.LINE_STRIP
+        m.action = Marker.ADD
+        m.pose.orientation.w = 1.0
+        m.scale.x = width
+        m.color.r, m.color.g, m.color.b, m.color.a = rgb[0], rgb[1], rgb[2], 0.95
+        m.points = [Point(x=float(p[0]), y=float(p[1]), z=float(p[2])) for p in pts]
+        arr.markers.append(m)
+
+    add_strip(boundaries.left_points, 'road_left', 0, (1.0, 0.85, 0.0), width=0.10)
+    add_strip(boundaries.right_points, 'road_right', 1, (1.0, 0.85, 0.0), width=0.10)
+    add_strip(boundaries.center_points, 'road_center', 2, (0.1, 1.0, 0.3), width=0.07)
+
+    # Pontos brutos das margens (útil para ver o que o fatiamento apanhou)
+    raw = np.vstack([p for p in (boundaries.raw_left_pts, boundaries.raw_right_pts) if len(p) > 0]) \
+        if (len(boundaries.raw_left_pts) > 0 or len(boundaries.raw_right_pts) > 0) else np.empty((0, 3))
+    if len(raw) > 0:
+        pm = Marker()
+        pm.header.stamp = stamp
+        pm.header.frame_id = frame_id
+        pm.ns = 'road_raw_edges'
+        pm.id = 3
+        pm.type = Marker.POINTS
+        pm.action = Marker.ADD
+        pm.pose.orientation.w = 1.0
+        pm.scale.x = 0.14
+        pm.scale.y = 0.14
+        pm.color.r, pm.color.g, pm.color.b, pm.color.a = 1.0, 1.0, 1.0, 0.9
+        pm.points = [Point(x=float(p[0]), y=float(p[1]), z=float(p[2])) for p in raw]
+        arr.markers.append(pm)
 
     return arr

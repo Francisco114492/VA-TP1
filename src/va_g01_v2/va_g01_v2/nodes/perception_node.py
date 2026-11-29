@@ -10,7 +10,10 @@ from va_g01_v2.core.preprocessor import PointCloudPreprocessor
 from va_g01_v2.core.ground import GroundSegmenter
 from va_g01_v2.core.obstacles import ObstacleDetector
 from va_g01_v2.ros_utils.tf_publisher import publish_static_tf
-from va_g01_v2.ros_utils.converter import pc2_to_numpy, o3d_to_pc2, boxes_to_marker_array
+from va_g01_v2.core.road_boundaries import RoadBoundaryDetector
+from va_g01_v2.ros_utils.converter import (
+    pc2_to_numpy, o3d_to_pc2, boxes_to_marker_array, boundaries_to_marker_array,
+)
 
 
 class PerceptionNode(Node):
@@ -36,6 +39,10 @@ class PerceptionNode(Node):
             ('ego_x_min', -1.0), ('ego_x_max', 3.0),
             ('ego_y_min', -1.0), ('ego_y_max', 1.2),
             ('ego_z_min', -0.5), ('ego_z_max', 2.2),
+            ('ground_z_max_candidate', 0.25),
+            ('boundary_x_min', 2.0), ('boundary_x_max', 12.0),
+            ('boundary_max_half_width', 5.5),
+            ('boundary_coast_frames', 10),
         ])
 
         p = lambda name: self.get_parameter(name).value
@@ -71,6 +78,13 @@ class PerceptionNode(Node):
         self.ground = GroundSegmenter(
             distance_threshold=p('ground_distance_threshold'),
             num_iterations=p('ground_num_iterations'),
+            z_max_candidate=p('ground_z_max_candidate'),
+        )
+        self.boundaries = RoadBoundaryDetector(
+            x_min=p('boundary_x_min'),
+            x_max=p('boundary_x_max'),
+            max_half_width=p('boundary_max_half_width'),
+            max_coast_frames=int(p('boundary_coast_frames')),
         )
         self.obstacles = ObstacleDetector(
             eps=p('cluster_eps'),
@@ -84,6 +98,7 @@ class PerceptionNode(Node):
         self.pub_obs = self.create_publisher(PointCloud2, 'obstaculos', 10)
         self.pub_boxes = self.create_publisher(MarkerArray, 'caixas_obstaculos', 10)
         self.pub_full = self.create_publisher(PointCloud2, 'velodyne_completo', 10)
+        self.pub_boundaries = self.create_publisher(MarkerArray, 'limites_estrada', 10)
 
         self.get_logger().info(
             f'va_g01_v2 perception_node pronto (frames_per_revolution={self.frames_per_rev}).'
@@ -111,13 +126,15 @@ class PerceptionNode(Node):
         )
 
         pcd = self.preprocessor.process(full_pts)
-        road_pcd, non_road_pcd, _ = self.ground.segment(pcd)
+        road_pcd, non_road_pcd, plane_model = self.ground.segment(pcd)
         boxes = self.obstacles.detect(non_road_pcd)
+        bounds = self.boundaries.detect(non_road_pcd, plane_model=plane_model)
 
         stamp = msg.header.stamp
         self.pub_road.publish(o3d_to_pc2(road_pcd, stamp, self.base_frame))
         self.pub_obs.publish(o3d_to_pc2(non_road_pcd, stamp, self.base_frame))
         self.pub_boxes.publish(boxes_to_marker_array(boxes, stamp, self.base_frame))
+        self.pub_boundaries.publish(boundaries_to_marker_array(bounds, stamp, self.base_frame))
 
 
 def main():

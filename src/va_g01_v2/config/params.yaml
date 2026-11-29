@@ -22,8 +22,15 @@
     voxel_size: 0.10
 
     # Segmentação de estrada (Open3D RANSAC)
-    ground_distance_threshold: 0.12
+    ground_distance_threshold: 0.08
     ground_num_iterations: 150
+    ground_z_max_candidate: 0.25
+
+    # Limites da estrada (polinómio grau 2 + Kalman Filter)
+    boundary_x_min: 2.0
+    boundary_x_max: 12.0
+    boundary_max_half_width: 5.5
+    boundary_coast_frames: 10
 
     # Clustering de obstáculos (Open3D DBSCAN)
     cluster_eps: 0.45
