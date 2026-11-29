@@ -1,0 +1,39 @@
+/**/perception_node:
+  ros__parameters:
+    frames_per_revolution: 2
+
+    # Extrínsecos calibrados: base_link -> velodyne (radianos)
+    tf_parent_frame: "base_link"
+    tf_child_frame: "velodyne"
+    tf_x: 1.52
+    tf_y: -0.36
+    tf_z: 1.425
+    tf_roll: 0.02
+    tf_pitch: 0.2
+    tf_yaw: 0.0
+
+    # ROI focada em curto alcance (metros em base_link)
+    roi_x_min: -2.0
+    roi_x_max: 15.0
+    roi_y_min: -8.0
+    roi_y_max: 8.0
+    roi_z_min: -0.6
+    roi_z_max: 2.2
+    voxel_size: 0.10
+
+    # Segmentação de estrada (Open3D RANSAC)
+    ground_distance_threshold: 0.12
+    ground_num_iterations: 150
+
+    # Clustering de obstáculos (Open3D DBSCAN)
+    cluster_eps: 0.45
+    cluster_min_points: 10
+    min_box_height: 0.20
+
+    # Caixa de exclusão do próprio carro em base_link (metros)
+    ego_x_min: -1.0
+    ego_x_max: 3.0
+    ego_y_min: -1.1
+    ego_y_max: 1.2
+    ego_z_min: -0.5
+    ego_z_max: 2.2
