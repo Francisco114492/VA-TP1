@@ -173,3 +173,16 @@ src/va_g01/
 │   └── test_percecao.py         # Testes unitários às funções de percecao/
 ├── package.xml
 └── setup.py                     # Registo do executável velodyne_node
+
+
+
+
+pos lidar:
+x: 
+y: 
+z: 1.695 +/- 0.005 m
+
+pos2 em relaçao centro eixo
+x: 1.52 +/- 0.01m
+y: 0.36 +/- 0.005m
+z: 1.425 +/- 0.005m

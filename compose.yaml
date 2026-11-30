@@ -9,9 +9,10 @@ x-ros: &ros
     - RMW_IMPLEMENTATION=rmw_fastrtps_cpp
   volumes:
     - ./data:/data
+    - ./config:/config
 
 services:
-  # ----------------------------------------------------------------- sensor real (Velodyne)
+  # ================================================================= FONTES
   driver:
     <<: *ros
     profiles: [sensor]
@@ -30,44 +31,48 @@ services:
       -p model:=VLP16
       -p calibration:=/opt/ros/jazzy/share/velodyne_pointcloud/params/VLP16db.yaml
 
-  # ----------------------------------------------------------------- fontes de dados (simulador / bag)
-  simulador:
-    <<: *ros
-    profiles: [sim]
-    command: >
-      ros2 run va_g01 fake_scan --ros-args
-      --params-file /ws/install/va_g01/share/va_g01/config/params.yaml
-
   reproduzir:
     <<: *ros
     profiles: [replay]
     command: >
-      ros2 bag play /data/g01_velodyne_20261117_161204_teste --loop
+      ros2 bag play /data/${BAG:-g01_resultados_20261127_131300} --loop
       --topics ${TOPICOS:-/velodyne_packets /tf /tf_static}
 
-  # ----------------------------------------------------------------- processamento
-  percecao:
+  # ================================================================= PROCESSAMENTO
+  percecao_v1:
     <<: *ros
+    profiles: [v1]
     command: >
       ros2 run va_g01 velodyne_percecao --ros-args -r __ns:=/${GRUPO:-g01}
       --params-file /ws/install/va_g01/share/va_g01/config/params.yaml
 
-  planeador:
+  percecao_v2:
     <<: *ros
+    profiles: [v2]
+    volumes:
+      - ./data:/data
+      - ./src/va_g01_v2/config:/config_v2
+    command: >
+      ros2 run va_g01_v2 perception_node --ros-args -r __ns:=/${GRUPO:-g01}
+      --params-file /config_v2/params.yaml
+
+  planeador_v1:
+    <<: *ros
+    profiles: [v1]
     command: >
       ros2 run va_planeamento local_astar --ros-args -r __ns:=/${GRUPO:-g01}
       --params-file /ws/install/va_g01/share/va_g01/config/params.yaml
 
-  # ----------------------------------------------------------------- gravação e visualização
+  # (Quando criares o nó do va_g01_v2, metes aqui com profiles: [v2])
+
+  # ================================================================= FERRAMENTAS
   gravador:
     <<: *ros
     profiles: [gravar]
     command: >
       bash -c 'exec ros2 bag record -s mcap
       -o /data/${GRUPO:-g01}_resultados_$$(date +%Y%m%d_%H%M%S)
-      /velodyne_packets /scan /tf /tf_static
-      /${GRUPO:-g01}/grelha_local /${GRUPO:-g01}/zona_proibida
-      /${GRUPO:-g01}/caminho_local /${GRUPO:-g01}/estado'
+      -e "(/velodyne_packets|/scan|/tf|/tf_static|/${GRUPO:-g01}/(grelha_local|zona_proibida|caminho_local|estado)|.*(odom|imu|gps|fix|navsat|cmd_vel|twist|speed|can))"'
 
   foxglove:
     <<: *ros
@@ -88,4 +93,4 @@ services:
       - /tmp/.X11-unix:/tmp/.X11-unix:rw
       - ./data:/data
       - ./config:/config
-    command: rviz2 -d /config/${RVIZ_CFG:-v2.rviz}
+    command: rviz2 -d /config/${RVIZ_CFG:-v1.rviz}
