@@ -48,3 +48,10 @@
     ego_y_max: 1.2
     ego_z_min: -0.5
     ego_z_max: 2.2
+
+    # deteção de espaço para estacionamento
+    parking_slot_width: 2.0
+    parking_min_length: 4.5
+    parking_min_ground_points: 12
+    parking_require_flank: true
+    parking_confirm_frames: 2

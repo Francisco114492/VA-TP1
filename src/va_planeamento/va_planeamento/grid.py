@@ -12,6 +12,7 @@ Convenção de valores (a mesma do nav_msgs/OccupancyGrid):
 e iy ao longo de y (para a esquerda). A célula (0, 0) tem o canto
 inferior esquerdo em (x_min, y_min).
 """
+
 import numpy as np
 
 DESCONHECIDO = -1
@@ -20,9 +21,15 @@ OCUPADO = 100
 
 
 class LocalGrid:
-
-    def __init__(self, resolucao=0.2, x_min=-5.0, x_max=35.0,
-                 y_min=-10.0, y_max=10.0, valor_inicial=DESCONHECIDO):
+    def __init__(
+        self,
+        resolucao=0.2,
+        x_min=-5.0,
+        x_max=35.0,
+        y_min=-10.0,
+        y_max=10.0,
+        valor_inicial=DESCONHECIDO,
+    ):
         self.res = float(resolucao)
         self.x_min = float(x_min)
         self.y_min = float(y_min)
@@ -71,7 +78,7 @@ class LocalGrid:
         if n == 0:
             return
         s = np.linspace(0.0, 1.0, n, endpoint=False)[:, None]  # (n, 1)
-        xs = x0 + s * (x - x0)                                  # (n, raios)
+        xs = x0 + s * (x - x0)  # (n, raios)
         ys = y0 + s * (y - y0)
         ix, iy, ok = self.para_celula(xs.ravel(), ys.ravel())
         livre = self.data[iy[ok], ix[ok]] != OCUPADO
@@ -94,11 +101,12 @@ class LocalGrid:
         px, py = self.para_metros(gx, gy)
         dentro = np.zeros(px.shape, dtype=bool)
         j = len(v) - 1
-        for i in range(len(v)):            # teste do número de cruzamentos
+        for i in range(len(v)):  # teste do número de cruzamentos
             xi, yi = v[i]
             xj, yj = v[j]
-            cruza = ((yi > py) != (yj > py)) & \
-                (px < (xj - xi) * (py - yi) / (yj - yi + 1e-12) + xi)
+            cruza = ((yi > py) != (yj > py)) & (
+                px < (xj - xi) * (py - yi) / (yj - yi + 1e-12) + xi
+            )
             dentro ^= cruza
             j = i
         self.data[gy[dentro], gx[dentro]] = valor
@@ -107,6 +115,7 @@ class LocalGrid:
     def para_msg(self, header):
         """Converte para nav_msgs/OccupancyGrid (o import do ROS fica aqui dentro)."""
         from nav_msgs.msg import OccupancyGrid
+
         msg = OccupancyGrid()
         msg.header = header
         msg.info.resolution = self.res

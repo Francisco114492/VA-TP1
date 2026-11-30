@@ -6,6 +6,7 @@ Passos:
      proibidas, para que o carro possa ser tratado como um ponto;
   3. A* com 8 vizinhos e heurística euclidiana.
 """
+
 import heapq
 import math
 import time
@@ -27,8 +28,11 @@ def inflacionar(obstaculo, raio):
         for dx in range(-r, r + 1):
             if dx * dx + dy * dy <= raio * raio:
                 # desloca a máscara de obstáculos (dx, dy) células
-                proibido[max(dy, 0):ny + min(dy, 0), max(dx, 0):nx + min(dx, 0)] |= \
-                    obstaculo[max(-dy, 0):ny + min(-dy, 0), max(-dx, 0):nx + min(-dx, 0)]
+                proibido[
+                    max(dy, 0) : ny + min(dy, 0), max(dx, 0) : nx + min(dx, 0)
+                ] |= obstaculo[
+                    max(-dy, 0) : ny + min(-dy, 0), max(-dx, 0) : nx + min(-dx, 0)
+                ]
     return proibido
 
 
@@ -38,10 +42,10 @@ def astar(proibido, inicio, objetivo, peso_heuristica=1.0):
     Devolve (caminho, expandidos): caminho é a lista de células, ou None.
     """
     ny, nx = proibido.shape
-    g = {inicio: 0.0}                 # custo desde o início
-    pai = {inicio: None}              # para reconstruir o caminho
-    aberto = [(0.0, inicio)]          # lista aberta: (f, célula), ordenada por f
-    fechado = set()                   # células já expandidas
+    g = {inicio: 0.0}  # custo desde o início
+    pai = {inicio: None}  # para reconstruir o caminho
+    aberto = [(0.0, inicio)]  # lista aberta: (f, célula), ordenada por f
+    fechado = set()  # células já expandidas
 
     while aberto:
         _, atual = heapq.heappop(aberto)
@@ -49,7 +53,7 @@ def astar(proibido, inicio, objetivo, peso_heuristica=1.0):
             continue
         fechado.add(atual)
 
-        if atual == objetivo:         # chegou: reconstruir o caminho para trás
+        if atual == objetivo:  # chegou: reconstruir o caminho para trás
             caminho = []
             while atual is not None:
                 caminho.append(atual)
@@ -74,17 +78,19 @@ def astar(proibido, inicio, objetivo, peso_heuristica=1.0):
 
 @dataclass
 class ParametrosPlaneador:
-    raio_inflacao: float = 1.0       # m: meia largura do carro + margem
-    peso_heuristica: float = 1.0     # 1 = A* ótimo; > 1 = weighted A* (mais rápido)
+    raio_inflacao: float = 1.0  # m: meia largura do carro + margem
+    peso_heuristica: float = 1.0  # 1 = A* ótimo; > 1 = weighted A* (mais rápido)
     desconhecido_livre: bool = True  # as células -1 contam como livres?
-    corredor_y_min: float = 0.0      # m: limites laterais da estrada, se conhecidos;
-    corredor_y_max: float = 0.0      #    fora de [y_min, y_max] é obstáculo (iguais = desligado)
-    limiar_desvio: float = 0.3       # m: desvio lateral acima do qual o estado é DESVIO
+    corredor_y_min: float = 0.0  # m: limites laterais da estrada, se conhecidos;
+    corredor_y_max: float = (
+        0.0  #    fora de [y_min, y_max] é obstáculo (iguais = desligado)
+    )
+    limiar_desvio: float = 0.3  # m: desvio lateral acima do qual o estado é DESVIO
 
 
 @dataclass
 class ResultadoPlaneamento:
-    estado: str                      # LIVRE, DESVIO ou BLOQUEADO
+    estado: str  # LIVRE, DESVIO ou BLOQUEADO
     caminho_xy: list = field(default_factory=list)
     desvio_max: float = 0.0
     expandidos: int = 0
@@ -110,22 +116,23 @@ def planear(grelha, inicio_xy, objetivo_xy, p=ParametrosPlaneador()):
     # 3. A* da célula do carro até à célula livre mais próxima do objetivo
     ix, iy, _ = grelha.para_celula(*inicio_xy)
     inicio = (int(ix), int(iy))
-    proibido[inicio[1], inicio[0]] = False           # o carro está lá
+    proibido[inicio[1], inicio[0]] = False  # o carro está lá
     gx, gy, _ = grelha.para_celula(*objetivo_xy)
-    livres = np.argwhere(~proibido)                  # linhas (iy, ix)
+    livres = np.argwhere(~proibido)  # linhas (iy, ix)
     k = np.argmin((livres[:, 1] - gx) ** 2 + (livres[:, 0] - gy) ** 2)
     objetivo = (int(livres[k, 1]), int(livres[k, 0]))
 
     caminho, expandidos = astar(proibido, inicio, objetivo, p.peso_heuristica)
     ms = (time.perf_counter() - t0) * 1000.0
     if caminho is None:
-        return ResultadoPlaneamento('BLOQUEADO', [], 0.0, expandidos, ms, proibido)
+        return ResultadoPlaneamento("BLOQUEADO", [], 0.0, expandidos, ms, proibido)
 
     # 4. estado: desvio lateral máximo em relação à reta início -> objetivo
     xs, ys = grelha.para_metros(*np.array(caminho).T)
     (ax, ay), (bx, by) = inicio_xy, grelha.para_metros(*objetivo)
     comp = math.hypot(bx - ax, by - ay) or 1.0
     desvio = float(np.max(np.abs((bx - ax) * (ay - ys) - (ax - xs) * (by - ay)) / comp))
-    estado = 'DESVIO' if desvio > p.limiar_desvio else 'LIVRE'
-    return ResultadoPlaneamento(estado, list(zip(xs.tolist(), ys.tolist())),
-                                desvio, expandidos, ms, proibido)
+    estado = "DESVIO" if desvio > p.limiar_desvio else "LIVRE"
+    return ResultadoPlaneamento(
+        estado, list(zip(xs.tolist(), ys.tolist())), desvio, expandidos, ms, proibido
+    )

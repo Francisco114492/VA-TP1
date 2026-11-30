@@ -4,19 +4,19 @@ import numpy as np
 import open3d as o3d
 
 
-STATE_OK = 'ESTRADA_OK'
-STATE_ESTIMATED = 'MARGEM_ESTIMADA'
-STATE_INTERSECTION = 'CRUZAMENTO'
-STATE_BLOCKED = 'BLOQUEADO'
+STATE_OK = "ESTRADA_OK"
+STATE_ESTIMATED = "MARGEM_ESTIMADA"
+STATE_INTERSECTION = "CRUZAMENTO"
+STATE_BLOCKED = "BLOQUEADO"
 
 
 @dataclass
 class RoadBoundaries:
-    left_points: np.ndarray        # (N, 3) linha esquerda
-    right_points: np.ndarray       # (N, 3) linha direita
-    center_points: np.ndarray      # (N, 3) linha central
-    raw_left_pts: np.ndarray       # (M, 3) candidatos brutos à esquerda
-    raw_right_pts: np.ndarray      # (K, 3) candidatos brutos à direita
+    left_points: np.ndarray  # (N, 3) linha esquerda
+    right_points: np.ndarray  # (N, 3) linha direita
+    center_points: np.ndarray  # (N, 3) linha central
+    raw_left_pts: np.ndarray  # (M, 3) candidatos brutos à esquerda
+    raw_right_pts: np.ndarray  # (K, 3) candidatos brutos à direita
     state: str = STATE_INTERSECTION
     status_text: str = STATE_INTERSECTION
     road_width: float = 4.5
@@ -100,6 +100,7 @@ class PolyKalmanFilter:
         self.missed_frames = 0
         return self.x.copy()
 
+
 class RoadBoundaryDetector:
     def __init__(
         self,
@@ -145,13 +146,17 @@ class RoadBoundaryDetector:
         return coeffs[0] * (x**2) + coeffs[1] * x + coeffs[2]
 
     @staticmethod
-    def _ground_z(x: np.ndarray, y: np.ndarray, plane_model: Optional[np.ndarray]) -> np.ndarray:
+    def _ground_z(
+        x: np.ndarray, y: np.ndarray, plane_model: Optional[np.ndarray]
+    ) -> np.ndarray:
         if plane_model is not None and abs(plane_model[2]) > 0.5:
             a, b, c, d = plane_model
             return -(a * x + b * y + d) / c + 0.05
         return np.full_like(x, -0.22, dtype=np.float64)
 
-    def _fit_ridge(self, xs: np.ndarray, ys: np.ndarray, linear_only: bool = False) -> Optional[np.ndarray]:
+    def _fit_ridge(
+        self, xs: np.ndarray, ys: np.ndarray, linear_only: bool = False
+    ) -> Optional[np.ndarray]:
         if linear_only or len(xs) < 5 or (xs.max() - xs.min()) < 3.0:
             A = np.column_stack([xs, np.ones_like(xs)])
             try:
@@ -198,7 +203,9 @@ class RoadBoundaryDetector:
             return None
         return self._fit_ridge(xs[best_inliers], ys[best_inliers])
 
-    def _extract_side_points(self, obs_pts: np.ndarray, center_coeffs: Optional[np.ndarray]):
+    def _extract_side_points(
+        self, obs_pts: np.ndarray, center_coeffs: Optional[np.ndarray]
+    ):
         left_xy, right_xy = [], []
         edges = np.arange(self.x_min, self.x_max + 1e-6, self.slice_step)
 
@@ -208,7 +215,11 @@ class RoadBoundaryDetector:
                 continue
 
             xm = 0.5 * (x0 + x1)
-            yc = float(self._eval_poly(center_coeffs, xm)) if center_coeffs is not None else 0.0
+            yc = (
+                float(self._eval_poly(center_coeffs, xm))
+                if center_coeffs is not None
+                else 0.0
+            )
 
             l_mask = (in_slice[:, 1] >= yc + self.min_half_width) & (
                 in_slice[:, 1] <= yc + self.max_half_width
@@ -236,9 +247,11 @@ class RoadBoundaryDetector:
         if len(pts) == 0:
             return False
         front_mask = (
-            (pts[:, 0] >= 2.5) & (pts[:, 0] <= self.block_x_max) &
-            (np.abs(pts[:, 1]) <= 1.0) &
-            (heights >= 0.25) & (heights <= self.max_obs_height)
+            (pts[:, 0] >= 2.5)
+            & (pts[:, 0] <= self.block_x_max)
+            & (np.abs(pts[:, 1]) <= 1.0)
+            & (heights >= 0.25)
+            & (heights <= self.max_obs_height)
         )
         return int(np.sum(front_mask)) >= self.block_min_points
 
@@ -271,7 +284,7 @@ class RoadBoundaryDetector:
                 raw_left_pts=empty,
                 raw_right_pts=empty,
                 state=STATE_BLOCKED,
-                status_text=f'{STATE_BLOCKED} | corredor frontal obstruído',
+                status_text=f"{STATE_BLOCKED} | corredor frontal obstruído",
                 road_width=self.road_width,
             )
 
@@ -297,7 +310,8 @@ class RoadBoundaryDetector:
         # 3. Filtrar obstáculos na faixa de altura útil e extrair margens
         obs_pts = (
             pts[(heights >= self.min_obs_height) & (heights <= self.max_obs_height)]
-            if len(pts) > 0 else empty
+            if len(pts) > 0
+            else empty
         )
         left_xy, right_xy = self._extract_side_points(obs_pts, prev_center)
         meas_l = self._fit_poly_ransac(left_xy)
@@ -306,14 +320,24 @@ class RoadBoundaryDetector:
         # 4. Sanidade da largura medida em x_ref = 5.0 m
         x_ref = min(5.0, 0.5 * (self.x_min + self.x_max))
         if meas_l is not None and meas_r is not None:
-            w_meas = float(self._eval_poly(meas_l, x_ref) - self._eval_poly(meas_r, x_ref))
+            w_meas = float(
+                self._eval_poly(meas_l, x_ref) - self._eval_poly(meas_r, x_ref)
+            )
             if self.min_road_width <= w_meas <= self.max_road_width:
                 # Atualiza memória da largura (média móvel exponencial)
                 self.road_width = 0.85 * self.road_width + 0.15 * w_meas
             elif w_meas > self.max_road_width:
                 # Cruzamento / zona demasiado aberta: mantém só o lado mais coerente com a previsão
-                err_l = abs(float(self._eval_poly(meas_l - pred_l, x_ref))) if pred_l is not None else 99.0
-                err_r = abs(float(self._eval_poly(meas_r - pred_r, x_ref))) if pred_r is not None else 99.0
+                err_l = (
+                    abs(float(self._eval_poly(meas_l - pred_l, x_ref)))
+                    if pred_l is not None
+                    else 99.0
+                )
+                err_r = (
+                    abs(float(self._eval_poly(meas_r - pred_r, x_ref)))
+                    if pred_r is not None
+                    else 99.0
+                )
                 if err_l < 1.0 and err_l < err_r:
                     meas_r = None
                 elif err_r < 1.0 and err_r < err_l:
@@ -340,24 +364,26 @@ class RoadBoundaryDetector:
             w_now = float(self._eval_poly(out_l, x_ref) - self._eval_poly(out_r, x_ref))
             if self.min_road_width <= w_now <= self.max_road_width:
                 state = STATE_OK
-                status_text = f'{STATE_OK} | largura={w_now:.1f}m'
+                status_text = f"{STATE_OK} | largura={w_now:.1f}m"
             else:
                 state = STATE_INTERSECTION
-                status_text = f'{STATE_INTERSECTION} | largura fora de limites ({w_now:.1f}m)'
+                status_text = (
+                    f"{STATE_INTERSECTION} | largura fora de limites ({w_now:.1f}m)"
+                )
         elif fresh_l:
             out_l = kf_l
             out_r = kf_l.copy()
             out_r[2] -= self.road_width
             right_est = True
             state = STATE_ESTIMATED
-            status_text = f'{STATE_ESTIMATED} (dir) | W={self.road_width:.1f}m'
+            status_text = f"{STATE_ESTIMATED} (dir) | W={self.road_width:.1f}m"
         elif fresh_r:
             out_r = kf_r
             out_l = kf_r.copy()
             out_l[2] += self.road_width
             left_est = True
             state = STATE_ESTIMATED
-            status_text = f'{STATE_ESTIMATED} (esq) | W={self.road_width:.1f}m'
+            status_text = f"{STATE_ESTIMATED} (esq) | W={self.road_width:.1f}m"
         else:
             # Ambas perdidas -> cruzamento / área aberta: endireita suavemente em coasting
             self.kf_left.dampen_curvature(0.75)
@@ -366,9 +392,11 @@ class RoadBoundaryDetector:
             out_r = self.kf_right.x.copy() if self.kf_right.x is not None else None
             state = STATE_INTERSECTION
             if out_l is not None or out_r is not None:
-                status_text = f'{STATE_INTERSECTION} | coasting (sem referências laterais)'
+                status_text = (
+                    f"{STATE_INTERSECTION} | coasting (sem referências laterais)"
+                )
             else:
-                status_text = f'{STATE_INTERSECTION} | sem referências'
+                status_text = f"{STATE_INTERSECTION} | sem referências"
 
         # 7. Amostrar pontos 3D para visualização
         xs = np.linspace(self.x_min, self.x_max, 25)

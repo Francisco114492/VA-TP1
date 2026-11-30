@@ -7,13 +7,15 @@ import open3d as o3d
 @dataclass
 class ObstacleBox:
     id: int
-    center: np.ndarray   # (x, y, z)
-    extent: np.ndarray   # (dx, dy, dz)
+    center: np.ndarray  # (x, y, z)
+    extent: np.ndarray  # (dx, dy, dz)
     num_points: int
 
 
 class ObstacleDetector:
-    def __init__(self, eps: float = 0.45, min_points: int = 10, min_height: float = 0.20):
+    def __init__(
+        self, eps: float = 0.45, min_points: int = 10, min_height: float = 0.20
+    ):
         self.eps = eps
         self.min_points = min_points
         self.min_height = min_height
@@ -23,7 +25,9 @@ class ObstacleDetector:
             return []
 
         labels = np.array(
-            pcd.cluster_dbscan(eps=self.eps, min_points=self.min_points, print_progress=False)
+            pcd.cluster_dbscan(
+                eps=self.eps, min_points=self.min_points, print_progress=False
+            )
         )
         max_label = int(labels.max()) if labels.size > 0 else -1
         boxes: List[ObstacleBox] = []
@@ -37,11 +41,13 @@ class ObstacleDetector:
             if extent[2] < self.min_height:
                 continue
 
-            boxes.append(ObstacleBox(
-                id=cluster_id,
-                center=aabb.get_center(),
-                extent=extent,
-                num_points=len(idx),
-            ))
+            boxes.append(
+                ObstacleBox(
+                    id=cluster_id,
+                    center=aabb.get_center(),
+                    extent=extent,
+                    num_points=len(idx),
+                )
+            )
 
         return boxes
