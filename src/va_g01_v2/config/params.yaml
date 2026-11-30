@@ -50,6 +50,7 @@
     ego_z_max: 2.2
 
     # deteção de espaço para estacionamento
+    enable_parking: "false"
     parking_slot_width: 2.0
     parking_min_length: 4.5
     parking_min_ground_points: 12

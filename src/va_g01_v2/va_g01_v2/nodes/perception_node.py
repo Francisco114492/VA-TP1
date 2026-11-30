@@ -65,6 +65,7 @@ class PerceptionNode(Node):
                 ("boundary_min_width", 2.2),
                 ("boundary_max_width", 8.5),
                 ("boundary_block_x_max", 5.5),
+                ('enable_parking', False),
                 ("parking_slot_width", 2.0),
                 ("parking_min_length", 4.5),
                 ("parking_min_ground_points", 12),
@@ -138,15 +139,17 @@ class PerceptionNode(Node):
             min_points=self.p("cluster_min_points"),
             min_height=self.p("min_box_height"),
         )
-        self.parking = ParkingSpotDetector(
-            x_min=self.p("boundary_x_min"),
-            x_max=self.p("boundary_x_max"),
-            slot_width=self.p("parking_slot_width"),
-            min_slot_length=self.p("parking_min_length"),
-            min_ground_points=int(self.p("parking_min_ground_points")),
-            require_flanking_obstacle=bool(self.p("parking_require_flank")),
-            confirm_frames=int(self.p("parking_confirm_frames")),
-        )
+        self.enable_parking = bool(self.p('enable_parking'))
+        if self.enable_parking:
+            self.parking = ParkingSpotDetector(
+                x_min=self.p("boundary_x_min"),
+                x_max=self.p("boundary_x_max"),
+                slot_width=self.p("parking_slot_width"),
+                min_slot_length=self.p("parking_min_length"),
+                min_ground_points=int(self.p("parking_min_ground_points")),
+                require_flanking_obstacle=bool(self.p("parking_require_flank")),
+                confirm_frames=int(self.p("parking_confirm_frames")),
+            )
 
         # 3. Subscrição e publicações
         self.sub = self.create_subscription(
@@ -192,9 +195,10 @@ class PerceptionNode(Node):
         road_pcd, non_road_pcd, plane_model = self.ground.segment(pcd)
         boxes = self.obstacles.detect(non_road_pcd)
         bounds = self.boundaries.detect(non_road_pcd, plane_model=plane_model)
-        spots = self.parking.detect(
-            road_pcd, non_road_pcd, bounds, plane_model=plane_model
-        )
+        if self.enable_parking: 
+            spots = self.parking.detect(
+                road_pcd, non_road_pcd, bounds, plane_model=plane_model
+            )
 
         stamp = msg.header.stamp
 
@@ -209,7 +213,8 @@ class PerceptionNode(Node):
         self.pub_boundaries.publish(
             boundaries_to_marker_array(bounds, stamp, self.base_frame)
         )
-        self.pub_parking.publish(parking_to_marker_array(spots, stamp, self.base_frame))
+        if self.enable_parking:
+            self.pub_parking.publish(parking_to_marker_array(spots, stamp, self.base_frame))
 
 
 def main():

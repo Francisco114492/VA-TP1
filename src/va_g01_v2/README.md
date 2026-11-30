@@ -1,6 +1,16 @@
 # va_g01_v2
 *Versão 2 do package de processamento de dados do Lidar 3D (Velodyne)*
 
+Meter offset no replay do bag: (começar aos 45s)
+```
+OFFSET=45 RATE=0.5 BAG=g01_resultados_20261127_131300 docker compose --profile replay --profile v2 --profile foxglove up
+```
+
+Controlar a reprodução do bag:
+```
+docker compose attach reproduzir
+```
+
 
 ## Estrutura de ficheiros do package
 
