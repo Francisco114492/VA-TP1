@@ -8,7 +8,7 @@
     tf_x: 1.52
     tf_y: -0.36
     tf_z: 1.425
-    tf_roll: 0.04
+    tf_roll: 0.02
     tf_pitch: 0.2
     tf_yaw: 0.0
 
@@ -28,11 +28,16 @@
     # Posições verticais dos dois planos defnir os limite verticais da estrada (para depois usar ransac)
     z_min: -0.7
     z_max: 0.3
-    
-    # Clustering de obstáculos (Open3D DBSCAN)
+
+    # Clustering de obstáculos (DBSCAN em 2D / XY)
     cluster_eps: 0.55
     cluster_min_points: 6
     min_box_height: 0.20
+
+    # Subdivisão de clusters grandes (muros / vegetação densa)
+    # se o span XY > subdivide_max_xy, parte em células de subdivide_cell
+    subdivide_max_xy: 3.0
+    subdivide_cell: 2.0
 
     # Classificação de ameaça (rule-based, geometria pura)
     # ignore  – objectos muito baixos
@@ -49,6 +54,10 @@
     threat_medium_min_height: 0.70
     # clusters esparsos longe → forçar low
     threat_min_points_reliable: 8
+
+    # Estruturas longitudinais (carris, sebes ~ paralelas ao eixo X)
+    long_align_deg: 25.0
+    long_min_aspect_xy: 2.5
 
     # Caixa de exclusão do próprio carro em base_link (metros)
     ego_x_min: -1.0
