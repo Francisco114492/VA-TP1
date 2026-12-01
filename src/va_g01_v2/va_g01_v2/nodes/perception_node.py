@@ -54,9 +54,10 @@ class PerceptionNode(Node):
                 ("ego_z_min", -0.5),
                 ("ego_z_max", 2.2),
                 # Segmentação de chão
-                ("ground_distance_threshold", 0.12),
+                ("ground_distance_threshold", 0.08),
                 ("ground_num_iterations", 150),
-                ("ground_z_max_candidate", 0.25),
+                ("z_min", -0.7),
+                ("z_max", 0.3),
                 # Limites da estrada
                 ("boundary_x_min", 2.0),
                 ("boundary_x_max", 12.0),
@@ -144,7 +145,8 @@ class PerceptionNode(Node):
         self.ground = GroundSegmenter(
             distance_threshold=self.p("ground_distance_threshold"),
             num_iterations=self.p("ground_num_iterations"),
-            z_max_candidate=self.p("ground_z_max_candidate"),
+            z_min=self.p("z_min"),
+            z_max=self.p("z_max"),
         )
         self.boundaries = RoadBoundaryDetector(
             x_min=self.p("boundary_x_min"),
@@ -230,7 +232,8 @@ class PerceptionNode(Node):
         road_pcd, non_road_pcd, plane_model = self.ground.segment(pcd)
         boxes = self.obstacles.detect(non_road_pcd)
         bounds = self.boundaries.detect(non_road_pcd, plane_model=plane_model)
-        if self.enable_parking: 
+        spots = []
+        if self.enable_parking:
             spots = self.parking.detect(
                 road_pcd, non_road_pcd, bounds, plane_model=plane_model
             )

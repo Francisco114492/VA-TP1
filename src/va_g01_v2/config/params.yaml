@@ -24,7 +24,8 @@
     # Segmentação de estrada (Open3D RANSAC)
     ground_distance_threshold: 0.08
     ground_num_iterations: 150
-    ground_z_max_candidate: 0.25
+    z_min: -0.7
+    z_max: 0.3
 
     # Limites da estrada (polinómio grau 2 + Kalman Filter + largura)
     boundary_x_min: 2.0
@@ -35,10 +36,6 @@
     boundary_min_width: 2.2
     boundary_max_width: 8.5
     boundary_block_x_max: 5.5
-
-    # Posições verticais dos dois planos defnir os limite verticais da estrada (para depois usar ransac)
-    z_min: -0.7
-    z_max: 0.3
 
     # Clustering de obstáculos (DBSCAN em 2D / XY)
     cluster_eps: 0.55
@@ -79,7 +76,7 @@
     ego_z_max: 2.2
 
     # deteção de espaço para estacionamento
-    enable_parking: "false"
+    enable_parking: false
     parking_slot_width: 2.0
     parking_min_length: 4.5
     parking_min_ground_points: 12
