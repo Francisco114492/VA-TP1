@@ -5,21 +5,27 @@ from sensor_msgs.msg import PointCloud2
 from sensor_msgs_py import point_cloud2
 from std_msgs.msg import Header, String
 from visualization_msgs.msg import MarkerArray
+from rclpy.qos import DurabilityPolicy, QoSProfile
 
 from va_g01_v2.core.ground import GroundSegmenter
 from va_g01_v2.core.obstacles import ObstacleDetector
 from va_g01_v2.core.parking import ParkingSpotDetector
 from va_g01_v2.core.preprocessor import PointCloudPreprocessor
-from va_g01_v2.core.road_boundaries import RoadBoundaryDetector
+from va_g01_v2.core.road_boundaries import (
+    RoadBoundaryDetector,
+    fuse_obstacles_with_boundaries,
+)
 from va_g01_v2.ros_utils.converter import (
     boundaries_to_marker_array,
     boxes_to_marker_array,
     o3d_to_pc2,
     parking_to_marker_array,
     pc2_to_numpy,
+    scene_to_marker_array,
 )
 from va_g01_v2.ros_utils.tf_publisher import publish_static_tf
 
+latched_qos = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 
 class PerceptionNode(Node):
     def __init__(self):
@@ -187,18 +193,19 @@ class PerceptionNode(Node):
                 require_flanking_obstacle=bool(self.p("parking_require_flank")),
                 confirm_frames=int(self.p("parking_confirm_frames")),
             )
+            self.pub_parking = self.create_publisher(MarkerArray, "estacionamento", latched_qos)
 
         # 3. Subscrição e publicações
         self.sub = self.create_subscription(
             PointCloud2, "/velodyne_points", self._on_cloud, 10
         )
-        self.pub_road = self.create_publisher(PointCloud2, "estrada", 10)
-        self.pub_obs = self.create_publisher(PointCloud2, "obstaculos", 10)
-        self.pub_boxes = self.create_publisher(MarkerArray, "caixas_obstaculos", 10)
-        self.pub_full = self.create_publisher(PointCloud2, "velodyne_completo", 10)
-        self.pub_state = self.create_publisher(String, "estado", 10)
-        self.pub_boundaries = self.create_publisher(MarkerArray, "limites_estrada", 10)
-        self.pub_parking = self.create_publisher(MarkerArray, "estacionamento", 10)
+        self.pub_road = self.create_publisher(PointCloud2, "estrada", latched_qos)
+        self.pub_obs = self.create_publisher(PointCloud2, "obstaculos", latched_qos)
+        self.pub_boxes = self.create_publisher(MarkerArray, "caixas_obstaculos", latched_qos)
+        self.pub_full = self.create_publisher(PointCloud2, "velodyne_completo", latched_qos)
+        self.pub_state = self.create_publisher(String, "estado", latched_qos)
+        self.pub_boundaries = self.create_publisher(MarkerArray, "limites_estrada", latched_qos)
+        self.pub_scene = self.create_publisher(MarkerArray, "cena_percecao", latched_qos)
 
         self.get_logger().info(
             f"va_g01_v2 perception_node pronto (frames_per_revolution={self.frames_per_rev})."
@@ -232,6 +239,8 @@ class PerceptionNode(Node):
         road_pcd, non_road_pcd, plane_model = self.ground.segment(pcd)
         boxes = self.obstacles.detect(non_road_pcd)
         bounds = self.boundaries.detect(non_road_pcd, plane_model=plane_model)
+        closest_lane_obs = fuse_obstacles_with_boundaries(boxes, bounds)
+
         spots = []
         if self.enable_parking:
             spots = self.parking.detect(
@@ -241,6 +250,8 @@ class PerceptionNode(Node):
         stamp = msg.header.stamp
 
         state_msg = bounds.status_text
+        if closest_lane_obs is not None:
+            state_msg += f" | OBST. VIA {closest_lane_obs:.1f}m"
         if spots:
             state_msg += f" | ESTACIONAMENTO ({len(spots)})"
 
@@ -250,6 +261,9 @@ class PerceptionNode(Node):
         self.pub_state.publish(String(data=state_msg))
         self.pub_boundaries.publish(
             boundaries_to_marker_array(bounds, stamp, self.base_frame)
+        )
+        self.pub_scene.publish(
+            scene_to_marker_array(boxes, bounds, stamp, self.base_frame)
         )
         if self.enable_parking:
             self.pub_parking.publish(parking_to_marker_array(spots, stamp, self.base_frame))

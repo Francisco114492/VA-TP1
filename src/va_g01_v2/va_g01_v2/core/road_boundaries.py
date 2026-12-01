@@ -436,3 +436,48 @@ class RoadBoundaryDetector:
             left_coeffs=out_l,
             right_coeffs=out_r,
         )
+
+def fuse_obstacles_with_boundaries(
+    boxes,
+    bounds: RoadBoundaries,
+    lane_margin: float = 0.25,
+) -> Optional[float]:
+    """Ajusta o nível de ameaça das caixas com base nas margens da estrada.
+
+    Devolve a distância (m) ao obstáculo mais próximo dentro da faixa, ou None.
+    """
+    closest_in_lane: Optional[float] = None
+
+    if bounds.state == STATE_BLOCKED:
+        for box in boxes:
+            x, y = float(box.center[0]), float(box.center[1])
+            if 0.0 <= x <= 6.0 and abs(y) <= 1.2:
+                box.threat = 'high'
+                if closest_in_lane is None or box.distance < closest_in_lane:
+                    closest_in_lane = float(box.distance)
+        return closest_in_lane
+
+    if (
+        bounds.state not in (STATE_OK, STATE_ESTIMATED)
+        or bounds.left_coeffs is None
+        or bounds.right_coeffs is None
+    ):
+        return None
+
+    for box in boxes:
+        x, y = float(box.center[0]), float(box.center[1])
+        if x < 0.0:
+            continue
+
+        y_left = float(RoadBoundaryDetector._eval_poly(bounds.left_coeffs, x))
+        y_right = float(RoadBoundaryDetector._eval_poly(bounds.right_coeffs, x))
+
+        if (y_right + lane_margin) <= y <= (y_left - lane_margin):
+            box.threat = 'high'
+            if closest_in_lane is None or box.distance < closest_in_lane:
+                closest_in_lane = float(box.distance)
+        elif y > (y_left + lane_margin) or y < (y_right - lane_margin):
+            if box.threat == 'high':
+                box.threat = 'low'
+
+    return closest_in_lane
