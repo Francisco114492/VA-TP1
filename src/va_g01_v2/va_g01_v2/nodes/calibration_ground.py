@@ -15,7 +15,7 @@ from std_msgs.msg import Header
 from tf2_ros import StaticTransformBroadcaster
 from visualization_msgs.msg import Marker
 
-VLP16_CALIB = '/opt/ros/jazzy/share/velodyne_pointcloud/params/VLP16db.yaml'
+VLP16_CALIB = "/opt/ros/jazzy/share/velodyne_pointcloud/params/VLP16db.yaml"
 
 
 def kill_proc(proc: subprocess.Popen | None):
@@ -85,7 +85,9 @@ def fit_ground_plane(
     return normal, height_z, centroid, pts_in
 
 
-def make_tf(stamp, parent: str, child: str, x, y, z, roll=0.0, pitch=0.0, yaw=0.0) -> TransformStamped:
+def make_tf(
+    stamp, parent: str, child: str, x, y, z, roll=0.0, pitch=0.0, yaw=0.0
+) -> TransformStamped:
     t = TransformStamped()
     t.header.stamp = stamp
     t.header.frame_id = parent
@@ -107,7 +109,7 @@ def make_tf(stamp, parent: str, child: str, x, y, z, roll=0.0, pitch=0.0, yaw=0.
 
 class CalibradorOneShot(Node):
     def __init__(self, yaw_deg: float, hold_for_viz: bool, on_captured=None):
-        super().__init__('calibrador_chao')
+        super().__init__("calibrador_chao")
         self.yaw = math.radians(yaw_deg)
         self.hold_for_viz = hold_for_viz
         self.on_captured = on_captured
@@ -116,15 +118,21 @@ class CalibradorOneShot(Node):
         self.done = False
 
         self._tf_broadcaster = StaticTransformBroadcaster(self)
-        self.sub = self.create_subscription(PointCloud2, '/velodyne_points', self._cb, 10)
-        self.pub_raw = self.create_publisher(PointCloud2, '/calib/raw_frame', 10)
-        self.pub_inliers = self.create_publisher(PointCloud2, '/calib/ground_inliers', 10)
-        self.pub_normal = self.create_publisher(Marker, '/calib/plane_normal', 10)
+        self.sub = self.create_subscription(
+            PointCloud2, "/velodyne_points", self._cb, 10
+        )
+        self.pub_raw = self.create_publisher(PointCloud2, "/calib/raw_frame", 10)
+        self.pub_inliers = self.create_publisher(
+            PointCloud2, "/calib/ground_inliers", 10
+        )
+        self.pub_normal = self.create_publisher(Marker, "/calib/plane_normal", 10)
 
-        self.get_logger().info('A capturar 1 volta completa (2 mensagens)...')
+        self.get_logger().info("A capturar 1 volta completa (2 mensagens)...")
 
     def _cb(self, msg: PointCloud2):
-        pts = point_cloud2.read_points_numpy(msg, field_names=('x', 'y', 'z'), skip_nans=True)
+        pts = point_cloud2.read_points_numpy(
+            msg, field_names=("x", "y", "z"), skip_nans=True
+        )
         pts = np.asarray(pts, dtype=np.float64)
         if pts.size == 0:
             return
@@ -141,7 +149,9 @@ class CalibradorOneShot(Node):
 
         res = fit_ground_plane(roi_pts)
         if res is None:
-            self.get_logger().warn('Chão não encontrado entre 1.50 m e 1.90 m; a tentar o frame seguinte...')
+            self.get_logger().warn(
+                "Chão não encontrado entre 1.50 m e 1.90 m; a tentar o frame seguinte..."
+            )
             return
 
         normal, z_est, centroid, inlier_pts = res
@@ -155,38 +165,48 @@ class CalibradorOneShot(Node):
             self.on_captured()
 
         err_mm = (z_est - 1.695) * 1000.0
-        print('\n=== CALIBRAÇÃO (1 VOLTA COMPLETA) ===')
-        print(f'tf_roll:  {roll:.5f}   # {np.rad2deg(roll):+.2f} deg')
-        print(f'tf_pitch: {pitch:.5f}   # {np.rad2deg(pitch):+.2f} deg')
-        print(f'tf_yaw:   {self.yaw:.5f}   # {np.rad2deg(self.yaw):+.2f} deg')
-        print(f'# z medido: {z_est:.3f} m (real: 1.695 m | erro: {err_mm:+.1f} mm | {len(inlier_pts)} pts)\n')
+        print("\n=== CALIBRAÇÃO (1 VOLTA COMPLETA) ===")
+        print(f"tf_roll:  {roll:.5f}   # {np.rad2deg(roll):+.2f} deg")
+        print(f"tf_pitch: {pitch:.5f}   # {np.rad2deg(pitch):+.2f} deg")
+        print(f"tf_yaw:   {self.yaw:.5f}   # {np.rad2deg(self.yaw):+.2f} deg")
+        print(
+            f"# z medido: {z_est:.3f} m (real: 1.695 m | erro: {err_mm:+.1f} mm | {len(inlier_pts)} pts)\n"
+        )
 
         if not self.hold_for_viz:
             self.done = True
             return
 
-        frame_id = msg.header.frame_id or 'velodyne'
+        frame_id = msg.header.frame_id or "velodyne"
         self._frozen = (frame_id, full_pts, inlier_pts, centroid, normal)
 
         now = self.get_clock().now().to_msg()
-        t_footprint = make_tf(now, 'base_footprint', 'base_link', 0.0, 0.0, 0.270)
-        t_velodyne = make_tf(now, 'base_link', frame_id, 1.52, -0.36, 1.425, roll, pitch, self.yaw)
+        t_footprint = make_tf(now, "base_footprint", "base_link", 0.0, 0.0, 0.270)
+        t_velodyne = make_tf(
+            now, "base_link", frame_id, 1.52, -0.36, 1.425, roll, pitch, self.yaw
+        )
         self._tf_broadcaster.sendTransform([t_footprint, t_velodyne])
 
         self.create_timer(1.0, self._republish_frozen)
         self._republish_frozen()
-        print('Foxglove pronto em ws://localhost:8765 | Fixed Frame: base_footprint | Ctrl+C para sair.')
+        print(
+            "Foxglove pronto em ws://localhost:8765 | Fixed Frame: base_footprint | Ctrl+C para sair."
+        )
 
     def _republish_frozen(self):
         frame_id, full_pts, inlier_pts, centroid, normal = self._frozen
         header = Header(stamp=self.get_clock().now().to_msg(), frame_id=frame_id)
 
-        self.pub_raw.publish(point_cloud2.create_cloud_xyz32(header, full_pts.astype(np.float32)))
-        self.pub_inliers.publish(point_cloud2.create_cloud_xyz32(header, inlier_pts.astype(np.float32)))
+        self.pub_raw.publish(
+            point_cloud2.create_cloud_xyz32(header, full_pts.astype(np.float32))
+        )
+        self.pub_inliers.publish(
+            point_cloud2.create_cloud_xyz32(header, inlier_pts.astype(np.float32))
+        )
 
         m = Marker()
         m.header = header
-        m.ns = 'ground_normal'
+        m.ns = "ground_normal"
         m.id = 0
         m.type = Marker.ARROW
         m.action = Marker.ADD
@@ -206,39 +226,74 @@ class CalibradorOneShot(Node):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--bag', required=True, help='Caminho para o bag (ex.: /data/g01_resultados_...)')
-    parser.add_argument('--yaw', type=float, default=0.0, help='Yaw em graus para testar alinhamento')
-    parser.add_argument('--foxglove', action='store_true', help='Abre Foxglove bridge e congela o frame')
+    parser.add_argument(
+        "--bag",
+        required=True,
+        help="Caminho para o bag (ex.: /data/g01_resultados_...)",
+    )
+    parser.add_argument(
+        "--yaw", type=float, default=0.0, help="Yaw em graus para testar alinhamento"
+    )
+    parser.add_argument(
+        "--foxglove", action="store_true", help="Abre Foxglove bridge e congela o frame"
+    )
     args, ros_args = parser.parse_known_args()
 
     procs = {}
     devnull = subprocess.DEVNULL
 
     def stop_sources():
-        kill_proc(procs.pop('bag', None))
-        kill_proc(procs.pop('pc', None))
+        kill_proc(procs.pop("bag", None))
+        kill_proc(procs.pop("pc", None))
 
     try:
         # 1. Arranca velodyne_transform_node para descodificar os packets
-        procs['pc'] = subprocess.Popen(
+        procs["pc"] = subprocess.Popen(
             [
-                'ros2', 'run', 'velodyne_pointcloud', 'velodyne_transform_node',
-                '--ros-args', '-p', 'model:=VLP16', '-p', f'calibration:={VLP16_CALIB}',
+                "ros2",
+                "run",
+                "velodyne_pointcloud",
+                "velodyne_transform_node",
+                "--ros-args",
+                "-p",
+                "model:=VLP16",
+                "-p",
+                f"calibration:={VLP16_CALIB}",
             ],
-            stdout=devnull, stderr=devnull, start_new_session=True,
+            stdout=devnull,
+            stderr=devnull,
+            start_new_session=True,
         )
         if args.foxglove:
-            procs['foxglove'] = subprocess.Popen(
-                ['ros2', 'launch', 'foxglove_bridge', 'foxglove_bridge_launch.xml', 'port:=8765'],
-                stdout=devnull, stderr=devnull, start_new_session=True,
+            procs["foxglove"] = subprocess.Popen(
+                [
+                    "ros2",
+                    "launch",
+                    "foxglove_bridge",
+                    "foxglove_bridge_launch.xml",
+                    "port:=8765",
+                ],
+                stdout=devnull,
+                stderr=devnull,
+                start_new_session=True,
             )
 
         time.sleep(1.0)
 
         # 2. Arranca o bag só para os packets do velodyne
-        procs['bag'] = subprocess.Popen(
-            ['ros2', 'bag', 'play', args.bag, '--loop', '--topics', '/velodyne_packets'],
-            stdout=devnull, stderr=devnull, start_new_session=True,
+        procs["bag"] = subprocess.Popen(
+            [
+                "ros2",
+                "bag",
+                "play",
+                args.bag,
+                "--loop",
+                "--topics",
+                "/velodyne_packets",
+            ],
+            stdout=devnull,
+            stderr=devnull,
+            start_new_session=True,
         )
 
         rclpy.init(args=ros_args)
@@ -260,5 +315,5 @@ def main():
             kill_proc(p)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

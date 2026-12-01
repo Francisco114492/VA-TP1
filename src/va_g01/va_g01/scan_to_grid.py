@@ -4,6 +4,7 @@
 do sensor, extrai o que interessa (impactos, clusters, linhas, ...) e publica
 o resultado em `grelha_local` (nav_msgs/OccupancyGrid, frame base_link).
 """
+
 import math
 
 import numpy as np
@@ -19,31 +20,32 @@ from va_planeamento.grid import LocalGrid
 
 
 class ScanToGrid(Node):
-
     def __init__(self):
-        super().__init__('scan_to_grid')
-        self.declare_parameter('frame_grelha', 'base_link')
-        self.declare_parameter('resolucao', 0.2)
-        self.declare_parameter('x_min', -5.0)
-        self.declare_parameter('x_max', 35.0)
-        self.declare_parameter('y_min', -10.0)
-        self.declare_parameter('y_max', 10.0)
-        self.declare_parameter('marcar_livre', True)
+        super().__init__("scan_to_grid")
+        self.declare_parameter("frame_grelha", "base_link")
+        self.declare_parameter("resolucao", 0.2)
+        self.declare_parameter("x_min", -5.0)
+        self.declare_parameter("x_max", 35.0)
+        self.declare_parameter("y_min", -10.0)
+        self.declare_parameter("y_max", 10.0)
+        self.declare_parameter("marcar_livre", True)
 
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)
-        self.pub = self.create_publisher(OccupancyGrid, 'grelha_local', 10)
-        self.create_subscription(LaserScan, '/scan', self.on_scan, 10)
+        self.pub = self.create_publisher(OccupancyGrid, "grelha_local", 10)
+        self.create_subscription(LaserScan, "/scan", self.on_scan, 10)
 
     def on_scan(self, scan):
         gp = self.get_parameter
-        frame = gp('frame_grelha').value
+        frame = gp("frame_grelha").value
         # 1. onde está o sensor no carro? (vem do /tf_static, ou seja, do URDF)
         try:
             tf = self.tf_buffer.lookup_transform(frame, scan.header.frame_id, Time())
         except TransformException as e:
-            self.get_logger().warn(f'sem TF {frame} <- {scan.header.frame_id}: {e}',
-                                   throttle_duration_sec=5.0)
+            self.get_logger().warn(
+                f"sem TF {frame} <- {scan.header.frame_id}: {e}",
+                throttle_duration_sec=5.0,
+            )
             return
         tx, ty = tf.transform.translation.x, tf.transform.translation.y
         q = tf.transform.rotation
@@ -58,9 +60,14 @@ class ScanToGrid(Node):
         xb, yb = tx + xs * c - ys * s, ty + xs * s + ys * c
 
         # 3. grelha: livre entre o sensor e os impactos, ocupado nos impactos
-        g = LocalGrid(gp('resolucao').value, gp('x_min').value, gp('x_max').value,
-                      gp('y_min').value, gp('y_max').value)
-        if gp('marcar_livre').value:
+        g = LocalGrid(
+            gp("resolucao").value,
+            gp("x_min").value,
+            gp("x_max").value,
+            gp("y_min").value,
+            gp("y_max").value,
+        )
+        if gp("marcar_livre").value:
             # um raio sem eco também mostra espaço livre até ao alcance máximo
             rl = np.where(ok, r, np.where(np.isinf(r), scan.range_max, 0.0))
             xl, yl = rl * np.cos(a), rl * np.sin(a)
@@ -68,7 +75,7 @@ class ScanToGrid(Node):
         g.marcar_pontos(xb, yb)
 
         msg = g.para_msg(scan.header)
-        msg.header.frame_id = frame          # mesmo instante do scan, outro referencial
+        msg.header.frame_id = frame  # mesmo instante do scan, outro referencial
         self.pub.publish(msg)
 
 

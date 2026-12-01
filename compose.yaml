@@ -34,8 +34,12 @@ services:
   reproduzir:
     <<: *ros
     profiles: [replay]
+    stdin_open: true
+    tty: true
     command: >
       ros2 bag play /data/${BAG:-g01_resultados_20261127_131300} --loop
+      --start-offset ${OFFSET:-0.0}
+      --rate ${RATE:-1.0}
       --topics ${TOPICOS:-/velodyne_packets /tf /tf_static}
 
   # ================================================================= PROCESSAMENTO

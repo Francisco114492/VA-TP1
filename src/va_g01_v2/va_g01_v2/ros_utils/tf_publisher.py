@@ -3,9 +3,17 @@ from geometry_msgs.msg import TransformStamped
 from tf2_ros import StaticTransformBroadcaster
 
 
-def publish_static_tf(node, parent_frame: str, child_frame: str,
-                      x: float, y: float, z: float,
-                      roll: float, pitch: float, yaw: float):
+def publish_static_tf(
+    node,
+    parent_frame: str,
+    child_frame: str,
+    x: float,
+    y: float,
+    z: float,
+    roll: float,
+    pitch: float,
+    yaw: float,
+):
     broadcaster = StaticTransformBroadcaster(node)
     t = TransformStamped()
     t.header.stamp = node.get_clock().now().to_msg()

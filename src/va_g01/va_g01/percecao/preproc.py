@@ -17,10 +17,13 @@ def crop_roi(
 
     xy_dist_sq = points[:, 0] ** 2 + points[:, 1] ** 2
     mask = (
-        (points[:, 0] >= x_min) & (points[:, 0] <= x_max)
-        & (points[:, 1] >= y_min) & (points[:, 1] <= y_max)
-        & (points[:, 2] >= z_min) & (points[:, 2] <= z_max)
-        & (xy_dist_sq >= min_range ** 2)
+        (points[:, 0] >= x_min)
+        & (points[:, 0] <= x_max)
+        & (points[:, 1] >= y_min)
+        & (points[:, 1] <= y_max)
+        & (points[:, 2] >= z_min)
+        & (points[:, 2] <= z_max)
+        & (xy_dist_sq >= min_range**2)
     )
     return points[mask]
 
