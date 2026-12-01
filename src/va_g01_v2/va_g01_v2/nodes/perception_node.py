@@ -33,6 +33,16 @@ class PerceptionNode(Node):
             ('cluster_eps', 0.45),
             ('cluster_min_points', 10),
             ('min_box_height', 0.20),
+            # Threat classification thresholds
+            ('threat_ignore_height', 0.25),
+            ('threat_large_footprint', 8.0),
+            ('threat_large_max_xy', 4.0),
+            ('threat_high_dist', 12.0),
+            ('threat_high_aspect', 2.5),
+            ('threat_high_footprint', 1.5),
+            ('threat_medium_dist', 18.0),
+            ('threat_medium_min_height', 0.80),
+            ('threat_min_points_reliable', 15),
             ('ego_x_min', -1.0), ('ego_x_max', 3.0),
             ('ego_y_min', -1.0), ('ego_y_max', 1.2),
             ('ego_z_min', -0.5), ('ego_z_max', 2.2),
@@ -76,6 +86,15 @@ class PerceptionNode(Node):
             eps=p('cluster_eps'),
             min_points=p('cluster_min_points'),
             min_height=p('min_box_height'),
+            ignore_height=p('threat_ignore_height'),
+            large_footprint=p('threat_large_footprint'),
+            large_max_xy=p('threat_large_max_xy'),
+            high_threat_dist=p('threat_high_dist'),
+            high_aspect=p('threat_high_aspect'),
+            high_footprint=p('threat_high_footprint'),
+            medium_threat_dist=p('threat_medium_dist'),
+            medium_min_height=p('threat_medium_min_height'),
+            min_points_reliable=int(p('threat_min_points_reliable')),
         )
 
         # 3. Subscrição e publicações
