@@ -170,7 +170,7 @@ class PerceptionNode(Node):
             high_footprint=self.p('threat_high_footprint'),
             medium_threat_dist=self.p('threat_medium_dist'),
             medium_min_height=self.p('threat_medium_min_height'),
-            min_points_reliable=int(p('threat_min_points_reliable')),
+            min_points_reliable=int(self.p('threat_min_points_reliable')),
             long_align_deg=self.p('long_align_deg'),
             long_min_aspect_xy=self.p('long_min_aspect_xy'),
         )
