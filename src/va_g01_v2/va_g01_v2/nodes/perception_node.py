@@ -29,6 +29,7 @@ class PerceptionNode(Node):
         self.declare_parameters(
             "",
             [
+                # Geral e TF
                 ("frames_per_revolution", 2),
                 ("tf_parent_frame", "base_link"),
                 ("tf_child_frame", "velodyne"),
@@ -38,6 +39,7 @@ class PerceptionNode(Node):
                 ("tf_roll", 0.0),
                 ("tf_pitch", 0.0),
                 ("tf_yaw", 0.0),
+                # ROI, Voxel e Ego-box
                 ("roi_x_min", -2.0),
                 ("roi_x_max", 15.0),
                 ("roi_y_min", -8.0),
@@ -45,18 +47,17 @@ class PerceptionNode(Node):
                 ("roi_z_min", -0.6),
                 ("roi_z_max", 2.2),
                 ("voxel_size", 0.10),
-                ("ground_distance_threshold", 0.12),
-                ("ground_num_iterations", 150),
-                ("cluster_eps", 0.45),
-                ("cluster_min_points", 10),
-                ("min_box_height", 0.20),
                 ("ego_x_min", -1.0),
                 ("ego_x_max", 3.0),
                 ("ego_y_min", -1.0),
                 ("ego_y_max", 1.2),
                 ("ego_z_min", -0.5),
                 ("ego_z_max", 2.2),
+                # Segmentação de chão
+                ("ground_distance_threshold", 0.12),
+                ("ground_num_iterations", 150),
                 ("ground_z_max_candidate", 0.25),
+                # Limites da estrada
                 ("boundary_x_min", 2.0),
                 ("boundary_x_max", 12.0),
                 ("boundary_max_half_width", 5.5),
@@ -65,12 +66,33 @@ class PerceptionNode(Node):
                 ("boundary_min_width", 2.2),
                 ("boundary_max_width", 8.5),
                 ("boundary_block_x_max", 5.5),
-                ('enable_parking', False),
+                # Estacionamento
+                ("enable_parking", False),
                 ("parking_slot_width", 2.0),
                 ("parking_min_length", 4.5),
                 ("parking_min_ground_points", 12),
                 ("parking_require_flank", True),
                 ("parking_confirm_frames", 2),
+                # Deteção de obstáculos (versão do colega)
+                ("cluster_eps", 0.55),
+                ("cluster_min_points", 6),
+                ("min_box_height", 0.20),
+                # Subdivision of large clusters (walls / dense vegetation)
+                ("subdivide_max_xy", 3.0),
+                ("subdivide_cell", 2.0),
+                # Threat classification thresholds
+                ("threat_ignore_height", 0.25),
+                ("threat_large_footprint", 8.0),
+                ("threat_large_max_xy", 4.0),
+                ("threat_high_dist", 15.0),
+                ("threat_high_aspect", 2.0),
+                ("threat_high_footprint", 2.0),
+                ("threat_medium_dist", 20.0),
+                ("threat_medium_min_height", 0.70),
+                ("threat_min_points_reliable", 8),
+                # Longitudinal structures (rails, hedges parallel to X)
+                ("long_align_deg", 25.0),
+                ("long_min_aspect_xy", 2.5),
             ],
         )
 
@@ -135,9 +157,22 @@ class PerceptionNode(Node):
             block_x_max=self.p("boundary_block_x_max"),
         )
         self.obstacles = ObstacleDetector(
-            eps=self.p("cluster_eps"),
-            min_points=self.p("cluster_min_points"),
-            min_height=self.p("min_box_height"),
+            eps=self.p('cluster_eps'),
+            min_points=self.p('cluster_min_points'),
+            min_height=self.p('min_box_height'),
+            subdivide_max_xy=self.p('subdivide_max_xy'),
+            subdivide_cell=self.p('subdivide_cell'),
+            ignore_height=self.p('threat_ignore_height'),
+            large_footprint=self.p('threat_large_footprint'),
+            large_max_xy=self.p('threat_large_max_xy'),
+            high_threat_dist=self.p('threat_high_dist'),
+            high_aspect=self.p('threat_high_aspect'),
+            high_footprint=self.p('threat_high_footprint'),
+            medium_threat_dist=self.p('threat_medium_dist'),
+            medium_min_height=self.p('threat_medium_min_height'),
+            min_points_reliable=int(p('threat_min_points_reliable')),
+            long_align_deg=self.p('long_align_deg'),
+            long_min_aspect_xy=self.p('long_min_aspect_xy'),
         )
         self.enable_parking = bool(self.p('enable_parking'))
         if self.enable_parking:
