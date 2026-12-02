@@ -15,7 +15,7 @@ class GroundSegmenter:
             return o3d.geometry.PointCloud(), pcd, None
 
         pts = np.asarray(pcd.points)
-        # limitar a deteção do chão entre dois planos horizontais cenhecidos (0 e -0.5m)
+        # limitar a deteção do chão entre dois planos horizontais cenhecidos
         mask = (pts[:, 2] >= self.z_min) & (pts[:, 2] <= self.z_max)
         candidate_indices = np.where(mask)[0]
 
