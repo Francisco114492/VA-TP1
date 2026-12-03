@@ -43,29 +43,15 @@ services:
       --topics ${TOPICOS:-/velodyne_packets /tf /tf_static}
 
   # ================================================================= PROCESSAMENTO
-  percecao_v1:
+  percecao:
     <<: *ros
-    profiles: [v1]
-    command: >
-      ros2 run va_g01 velodyne_percecao --ros-args -r __ns:=/${GRUPO:-g01}
-      --params-file /ws/install/va_g01/share/va_g01/config/params.yaml
-
-  percecao_v2:
-    <<: *ros
-    profiles: [v2]
+    profiles: [percecao]
     volumes:
       - ./data:/data
-      - ./src/va_g01/config:/config_v2
+      - ./src/va_g01/config:/config_pkg
     command: >
       ros2 run va_g01 perception_node --ros-args -r __ns:=/${GRUPO:-g01}
-      --params-file /config_v2/params.yaml
-
-  planeador_v1:
-    <<: *ros
-    profiles: [v1]
-    command: >
-      ros2 run va_planeamento local_astar --ros-args -r __ns:=/${GRUPO:-g01}
-      --params-file /ws/install/va_g01/share/va_g01/config/params.yaml
+      --params-file /config_pkg/params.yaml
 
   # ================================================================= FERRAMENTAS
   gravador:
@@ -74,7 +60,7 @@ services:
     command: >
       bash -c 'exec ros2 bag record -s mcap
       -o /data/${GRUPO:-g01}_resultados_$$(date +%Y%m%d_%H%M%S)
-      -e "(/velodyne_packets|/scan|/tf|/tf_static|/${GRUPO:-g01}/(grelha_local|zona_proibida|caminho_local|estado)|.*(odom|imu|gps|fix|navsat|cmd_vel|twist|speed|can))"'
+      -e "(/velodyne_packets|/tf|/tf_static|/${GRUPO:-g01}/.*|.*(odom|imu|gps|fix|navsat|cmd_vel|twist|speed|can))"'
 
   foxglove:
     <<: *ros
@@ -95,4 +81,4 @@ services:
       - /tmp/.X11-unix:/tmp/.X11-unix:rw
       - ./data:/data
       - ./config:/config
-    command: rviz2 -d /config/${RVIZ_CFG:-v1.rviz}
+    command: rviz2 -d /config/${RVIZ_CFG:-v2.rviz}
