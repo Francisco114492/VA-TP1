@@ -235,9 +235,14 @@ class PerceptionNode(Node):
             point_cloud2.create_cloud_xyz32(full_header, full_pts.astype(np.float32))
         )
 
+        stamp = msg.header.stamp
+
         pcd = self.preprocessor.process(full_pts)
         road_pcd, non_road_pcd, plane_model = self.ground.segment(pcd)
         boxes = self.obstacles.detect(non_road_pcd)
+
+        self.pub_boxes.publish(boxes_to_marker_array(boxes, stamp, self.base_frame))
+
         bounds = self.boundaries.detect(non_road_pcd, plane_model=plane_model)
         closest_lane_obs = fuse_obstacles_with_boundaries(boxes, bounds)
 
@@ -247,8 +252,6 @@ class PerceptionNode(Node):
                 road_pcd, non_road_pcd, bounds, plane_model=plane_model
             )
 
-        stamp = msg.header.stamp
-
         state_msg = bounds.status_text
         if closest_lane_obs is not None:
             state_msg += f" | OBST. VIA {closest_lane_obs:.1f}m"
@@ -257,7 +260,6 @@ class PerceptionNode(Node):
 
         self.pub_road.publish(o3d_to_pc2(road_pcd, stamp, self.base_frame))
         self.pub_obs.publish(o3d_to_pc2(non_road_pcd, stamp, self.base_frame))
-        self.pub_boxes.publish(boxes_to_marker_array(boxes, stamp, self.base_frame))
         self.pub_state.publish(String(data=state_msg))
         self.pub_boundaries.publish(
             boundaries_to_marker_array(bounds, stamp, self.base_frame)
