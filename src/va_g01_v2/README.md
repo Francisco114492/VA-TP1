@@ -1,4 +1,4 @@
-# va_g01_v2
+# va_g01
 *Versão 2 do package de processamento de dados do Lidar 3D (Velodyne)*
 
 Meter offset no replay do bag: (começar aos 45s)
@@ -15,16 +15,16 @@ docker compose attach reproduzir
 ## Estrutura de ficheiros do package
 
 ```
-src/va_g01_v2/
+src/va_g01/
 ├── config/
 │   └── params.yaml             # Fonte de dados imutáveis (TF + limites ROI + Open3D + carro)
 ├── launch/
 │   └── percecao.launch.py      # Arranca o nó com os parâmetros
-├── va_g01_v2/
+├── va_g01/
 │   ├── core/                   # Lógica pura (NumPy / Open3D, sem ROS)
 │   │   ├── preprocessor.py     # Transformação velodyne->base_link, ROI e downsample
 │   │   ├── ground.py           # Segmentação de estrada
-│   │   ├── obstacles.py        # Clustering DBSCAN e geração de ounding boxes 3D
+│   │   ├── obstacles.py        # Clustering DBSCAN e geração de bounding boxes 3D
 │   │   ├── curb.py             # Deteção de degrau do passeio
 │   │   └── parking.py          # Verificação de espaço livre ao lado direito do carro
 │   ├── ros_utils/              # Pontes entre tipos Python e mensagens ROS 2

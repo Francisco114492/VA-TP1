@@ -55,9 +55,9 @@ services:
     profiles: [v2]
     volumes:
       - ./data:/data
-      - ./src/va_g01_v2/config:/config_v2
+      - ./src/va_g01/config:/config_v2
     command: >
-      ros2 run va_g01_v2 perception_node --ros-args -r __ns:=/${GRUPO:-g01}
+      ros2 run va_g01 perception_node --ros-args -r __ns:=/${GRUPO:-g01}
       --params-file /config_v2/params.yaml
 
   planeador_v1:
@@ -66,8 +66,6 @@ services:
     command: >
       ros2 run va_planeamento local_astar --ros-args -r __ns:=/${GRUPO:-g01}
       --params-file /ws/install/va_g01/share/va_g01/config/params.yaml
-
-  # (Quando criares o nó do va_g01_v2, metes aqui com profiles: [v2])
 
   # ================================================================= FERRAMENTAS
   gravador:

@@ -3,7 +3,7 @@ from typing import List, Optional
 import numpy as np
 import open3d as o3d
 
-from va_g01_v2.core.road_boundaries import (
+from va_g01.core.road_boundaries import (
     RoadBoundaries,
     STATE_BLOCKED,
     STATE_INTERSECTION,

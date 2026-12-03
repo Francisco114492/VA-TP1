@@ -1,4 +1,5 @@
 from glob import glob
+import os
 from setuptools import find_packages, setup
 
 package_name = "va_g01"
@@ -10,19 +11,14 @@ setup(
     data_files=[
         ("share/ament_index/resource_index/packages", ["resource/" + package_name]),
         ("share/" + package_name, ["package.xml"]),
-        ("share/" + package_name + "/config", glob("config/*.yaml")),
+        (os.path.join("share", package_name, "config"), glob("config/*.yaml")),
     ],
     install_requires=["setuptools"],
     zip_safe=True,
-    maintainer="Grupo 01",
-    maintainer_email="grupo01@ua.pt",
-    description="Grupo 01: driver (simulado) e perceção que publica a grelha local",
-    license="MIT",
     entry_points={
         "console_scripts": [
-            "fake_scan = va_g01.fake_scan:main",
-            "scan_to_grid = va_g01.scan_to_grid:main",
-            "velodyne_percecao = va_g01.velodyne_node:main",
+            "perception_node = va_g01.nodes.perception_node:main",
+            "calibration_ground = va_g01.nodes.calibration_ground:main",
         ],
     },
 )

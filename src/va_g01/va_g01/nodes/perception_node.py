@@ -7,15 +7,15 @@ from std_msgs.msg import Header, String
 from visualization_msgs.msg import MarkerArray
 from rclpy.qos import DurabilityPolicy, QoSProfile
 
-from va_g01_v2.core.ground import GroundSegmenter
-from va_g01_v2.core.obstacles import ObstacleDetector
-from va_g01_v2.core.parking import ParkingSpotDetector
-from va_g01_v2.core.preprocessor import PointCloudPreprocessor
-from va_g01_v2.core.road_boundaries import (
+from va_g01.core.ground import GroundSegmenter
+from va_g01.core.obstacles import ObstacleDetector
+from va_g01.core.parking import ParkingSpotDetector
+from va_g01.core.preprocessor import PointCloudPreprocessor
+from va_g01.core.road_boundaries import (
     RoadBoundaryDetector,
     fuse_obstacles_with_boundaries,
 )
-from va_g01_v2.ros_utils.converter import (
+from va_g01.ros_utils.converter import (
     boundaries_to_marker_array,
     boxes_to_marker_array,
     o3d_to_pc2,
@@ -23,7 +23,7 @@ from va_g01_v2.ros_utils.converter import (
     pc2_to_numpy,
     scene_to_marker_array,
 )
-from va_g01_v2.ros_utils.tf_publisher import publish_static_tf
+from va_g01.ros_utils.tf_publisher import publish_static_tf
 
 latched_qos = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 
@@ -208,7 +208,7 @@ class PerceptionNode(Node):
         self.pub_scene = self.create_publisher(MarkerArray, "cena_percecao", latched_qos)
 
         self.get_logger().info(
-            f"va_g01_v2 perception_node pronto (frames_per_revolution={self.frames_per_rev})."
+            f"va_g01 perception_node pronto (frames_per_revolution={self.frames_per_rev})."
         )
 
     def p(self, name):

@@ -1,49 +1,84 @@
-# Parâmetros dos nós. "/**/<nó>" aplica-se ao nó com esse nome
-# em qualquer namespace (/g00, /g05, ...).
-/**/fake_scan:
+/**/perception_node:
   ros__parameters:
-    frame_id: lidar2d_frente
-    velocidade: 4.0
-    cenario: desvio            # desvio | bloqueio
+    frames_per_revolution: 2
 
-/**/scan_to_grid:
-  ros__parameters:
-    frame_grelha: base_link
-    resolucao: 0.2
-    x_min: -5.0
-    x_max: 35.0
-    y_min: -10.0
-    y_max: 10.0
-    marcar_livre: true
-
-/**/local_astar:
-  ros__parameters:
-    frequencia: 5.0
-    objetivo_x: 25.0           # objetivo local: 25 m à frente, no centro da faixa
-    objetivo_y: 0.0
-    raio_inflacao: 1.0         # meia largura do ATLASCAR2 (~0,75 m) + margem
-    peso_heuristica: 1.0
-    desconhecido_livre: true
-    corredor_y_min: 0.0        # limites laterais da estrada (m), se conhecidos;
-    corredor_y_max: 0.0        # iguais = desligado
-    limiar_desvio: 0.3
-
-/**/velodyne_percecao:
-  ros__parameters:
-    frames_por_volta: 2
-    z_min: -2.5
-    z_max: 2.0
-    min_range: 0.5
-    ground_dist_thresh: 0.15
-    ransac_iters: 50
-    max_tilt_deg: 15.0
-    cluster_cell_size: 0.3
-    cluster_min_points: 10
+    # Extrínsecos calibrados: base_link -> velodyne (radianos)
     tf_parent_frame: "base_link"
     tf_child_frame: "velodyne"
     tf_x: 1.52
     tf_y: -0.36
     tf_z: 1.425
-    tf_roll: 0.0
-    tf_pitch: 0.0
+    tf_roll: 0.02
+    tf_pitch: 0.2
     tf_yaw: 0.0
+
+    # ROI focada em curto alcance (metros em base_link)
+    roi_x_min: -2.0
+    roi_x_max: 15.0
+    roi_y_min: -8.0
+    roi_y_max: 8.0
+    roi_z_min: -0.6
+    roi_z_max: 2.2
+    voxel_size: 0.10
+
+    # Segmentação de estrada (Open3D RANSAC)
+    ground_distance_threshold: 0.08
+    ground_num_iterations: 150
+    z_min: -0.7
+    z_max: 0.3
+
+    # Limites da estrada (polinómio grau 2 + Kalman Filter + largura)
+    boundary_x_min: 2.0
+    boundary_x_max: 12.0
+    boundary_max_half_width: 5.5
+    boundary_coast_frames: 5
+    boundary_default_width: 4.5
+    boundary_min_width: 2.2
+    boundary_max_width: 8.5
+    boundary_block_x_max: 5.5
+
+    # Clustering de obstáculos (DBSCAN em 2D / XY)
+    cluster_eps: 0.55
+    cluster_min_points: 6
+    min_box_height: 0.20
+
+    # Subdivisão de clusters grandes (muros / vegetação densa)
+    # se o span XY > subdivide_max_xy, parte em células de subdivide_cell
+    subdivide_max_xy: 3.0
+    subdivide_cell: 2.0
+
+    # Classificação de ameaça (rule-based, geometria pura)
+    # ignore  – objectos muito baixos
+    threat_ignore_height: 0.25
+    # low     – estruturas grandes / alongadas (muros, arbustos grandes)
+    threat_large_footprint: 8.0
+    threat_large_max_xy: 4.0
+    # high    – objectos compactos ou finos e verticais próximos
+    threat_high_dist: 15.0
+    threat_high_aspect: 2.0
+    threat_high_footprint: 2.0
+    # medium  – objectos discretos a distância moderada
+    threat_medium_dist: 20.0
+    threat_medium_min_height: 0.70
+    # clusters esparsos longe → forçar low
+    threat_min_points_reliable: 8
+
+    # Estruturas longitudinais (carris, sebes ~ paralelas ao eixo X)
+    long_align_deg: 25.0
+    long_min_aspect_xy: 2.5
+
+    # Caixa de exclusão do próprio carro em base_link (metros)
+    ego_x_min: -0.65
+    ego_x_max: 3.15
+    ego_y_min: -0.95
+    ego_y_max: 0.95
+    ego_z_min: -0.35
+    ego_z_max: 1.90
+
+    # deteção de espaço para estacionamento
+    enable_parking: false
+    parking_slot_width: 2.0
+    parking_min_length: 4.5
+    parking_min_ground_points: 12
+    parking_require_flank: true
+    parking_confirm_frames: 2
